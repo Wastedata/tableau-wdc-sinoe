@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>SINOE Déchets - Flux de collecte</title>
+    <script src="https://connectors.tableau.com/libs/tableauwdc-2.3.latest.js"></script>
+    <script>
+      (function() {
+        var myConnector = tableau.makeConnector();
+
+        // Schéma des données
+        myConnector.getSchema = function(schemaCallback) {
+          var cols = [
+            { id: "annee", alias: "Année", dataType: tableau.dataTypeEnum.int },
+            { id: "code_departement", alias: "Département", dataType: tableau.dataTypeEnum.string },
+            { id: "flux", alias: "Flux", dataType: tableau.dataTypeEnum.string },
+            { id: "quantite", alias: "Quantité (t)", dataType: tableau.dataTypeEnum.float }
+          ];
+
+          var tableSchema = {
+            id: "sinoe_flux_collecte",
+            alias: "Flux de collecte des déchets (ADEME SINOE)",
+            columns: cols
+          };
+
+          schemaCallback([tableSchema]);
+        };
+
+        // Récupération des données
+        myConnector.getData = function(table, doneCallback) {
+          var url = "https://data.sinoe-dechets.ademe.fr/data-fair/api/v1/datasets/flu-001-flux-de-collecte/lines?size=1000";
+          
+          fetch(url)
+            .then(response => response.json())
+            .then(data => {
+              var tableData = [];
+              data.results.forEach(function(item) {
+                tableData.push({
+                  annee: item.fields.annee,
+                  code_departement: item.fields.code_departement,
+                  flux: item.fields.flux,
+                  quantite: item.fields.quantite
+                });
+              });
+              table.appendRows(tableData);
+              doneCallback();
+            })
+            .catch(error => console.error("Erreur API SINOE :", error));
+        };
+
+        tableau.registerConnector(myConnector);
+
+        // Bouton de soumission
+        document.addEventListener("DOMContentLoaded", function() {
+          document.getElementById("submitButton").addEventListener("click", function() {
+            tableau.connectionName = "SINOE Flux de collecte";
+            tableau.submit();
+          });
+        });
+      })();
+    </script>
+  </head>
+
+  <body>
+    <h2>Connecteur SINOE Déchets (ADEME)</h2>
+    <p>Ce connecteur charge les données de flux de collecte depuis l'API publique ADEME.</p>
+    <button id="submitButton">Charger les données</button>
+  </body>
+</html>
